@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OO고등학교 발표 도우미</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --bg-2: #101a2e;
+    --card: #182235;
+    --card-2: #1e2a40;
+    --line: #2a3852;
+    --text: #e8edf5;
+    --muted: #94a3b8;
+    --accent: #5b8def;
+    --accent-hover: #74a0f5;
+    --accent-soft: rgba(91, 141, 239, 0.14);
+    --gray-btn: #2a3650;
+    --gray-btn-hover: #34425f;
+    --danger: #f05d5e;
+    --warn: #f2b84b;
+    --ok: #4cc38a;
+    --radius: 18px;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: var(--font);
+    background: radial-gradient(1200px 600px at 10% -10%, #15223d 0%, transparent 60%), var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- 레이아웃 ---------- */
+  .app {
+    min-height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "header header"
+      "main   side";
+    gap: 20px;
+    padding: 20px 24px 24px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+  header {
+    grid-area: header;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand-mark {
+    width: 40px; height: 40px; border-radius: 12px; flex: none;
+    background: var(--accent-soft); color: var(--accent);
+    display: grid; place-items: center; font-weight: 800; font-size: 20px;
+  }
+  .brand h1 { font-size: clamp(20px, 2.4vw, 28px); margin: 0; font-weight: 800; letter-spacing: -0.02em; }
+  #schoolName {
+    border-bottom: 2px dashed transparent;
+    outline: none; cursor: text; padding: 0 2px; border-radius: 4px;
+  }
+  #schoolName:hover { border-bottom-color: var(--line); }
+  #schoolName:focus { border-bottom-color: var(--accent); background: var(--accent-soft); }
+  .header-actions { display: flex; gap: 8px; }
+
+  main {
+    grid-area: main;
+    display: grid;
+    grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 20px;
+    min-width: 0;
+  }
+  aside { grid-area: side; min-width: 0; }
+
+  .card {
+    background: linear-gradient(180deg, var(--card) 0%, var(--bg-2) 100%);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 12px;
+  }
+  .card-title { font-size: 18px; font-weight: 700; margin: 0; color: var(--muted); letter-spacing: -0.01em; }
+  .card-title b { color: var(--text); }
+
+  /* ---------- 버튼 ---------- */
+  button {
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--gray-btn);
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 12px 18px;
+    cursor: pointer;
+    transition: background-color .18s ease, transform .1s ease, box-shadow .18s ease, color .18s ease;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  button:hover { background: var(--gray-btn-hover); }
+  button:active { transform: scale(0.95); }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+  .btn-primary { background: var(--accent); color: #0b1220; }
+  .btn-primary:hover { background: var(--accent-hover); box-shadow: 0 6px 20px rgba(91, 141, 239, 0.35); }
+  .btn-ghost { background: transparent; border-color: var(--line); color: var(--muted); }
+  .btn-ghost:hover { background: var(--card-2); color: var(--text); }
+  .btn-sm { padding: 8px 12px; font-size: 14px; border-radius: 10px; }
+  .btn-icon { padding: 10px 14px; font-size: 15px; }
+
+  /* ---------- 추첨 ---------- */
+  .draw-stage {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    background: rgba(0, 0, 0, 0.18);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    min-height: 160px;
+    padding: 16px;
+    overflow: hidden;
+  }
+  #rollName {
+    font-size: clamp(40px, 8vw, 120px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    text-align: center;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    line-height: 1.1;
+  }
+  #rollName.placeholder { color: #4b5b78; font-size: clamp(22px, 3vw, 36px); font-weight: 600; }
+  #rollName.rolling { color: var(--accent); animation: jitter .09s linear infinite; }
+  @keyframes jitter {
+    0% { transform: translateY(-3px); }
+    50% { transform: translateY(3px); }
+    100% { transform: translateY(-3px); }
+  }
+  .draw-controls {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-top: 16px;
+  }
+  .draw-controls .btn-primary { font-size: 20px; padding: 14px 32px; min-width: 160px; }
+  .check {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 16px; color: var(--text); cursor: pointer; user-select: none;
+  }
+  .check input { width: 22px; height: 22px; accent-color: var(--accent); cursor: pointer; }
+  .opts { display: flex; gap: 18px; flex-wrap: wrap; }
+
+  .picked-wrap { margin-top: 14px; }
+  .picked-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .picked-head span { color: var(--muted); font-size: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 76px; overflow: auto; }
+  .chip {
+    background: var(--card-2); border: 1px solid var(--line);
+    padding: 4px 10px; border-radius: 999px; font-size: 14px; color: var(--muted);
+  }
+  .chip b { color: var(--accent); margin-right: 4px; font-weight: 700; }
+  .empty-note { color: #4b5b78; font-size: 14px; }
+
+  /* ---------- 타이머 ---------- */
+  .timer-body {
+    flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; align-items: center;
+  }
+  #timeDisplay {
+    font-size: clamp(64px, 11vw, 160px);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    text-align: center;
+    line-height: 1;
+    transition: color .3s ease;
+  }
+  #timeDisplay.warn { color: var(--warn); }
+  #timeDisplay.done { color: var(--danger); animation: blink 0.8s steps(1, end) infinite; }
+  @keyframes blink { 50% { opacity: 0.15; } }
+  .progress { height: 8px; background: rgba(0,0,0,.25); border-radius: 999px; overflow: hidden; margin-top: 18px; }
+  #progressBar { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width .25s linear, background-color .3s; }
+  .timer-buttons { display: grid; gap: 10px; }
+  .preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .preset-row button { font-size: 20px; padding: 14px 18px; }
+  .preset-row button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .ctrl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* ---------- 명단 ---------- */
+  .roster { position: sticky; top: 20px; height: calc(100vh - 110px); min-height: 420px; }
+  #roster {
+    flex: 1;
+    width: 100%;
+    min-height: 160px;
+    resize: none;
+    background: rgba(0, 0, 0, 0.22);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+    font-family: inherit;
+    font-size: 17px;
+    line-height: 1.6;
+    transition: border-color .18s ease, box-shadow .18s ease;
+  }
+  #roster:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  #roster::placeholder { color: #4b5b78; }
+  .roster-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .count { font-size: 15px; color: var(--muted); }
+  .count b { color: var(--text); font-size: 20px; }
+  .roster-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .hint { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+  .hint kbd {
+    font-family: inherit; font-size: 12px; background: var(--card-2);
+    border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px;
+  }
+
+  /* ---------- 결과 팝업 ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(5, 9, 18, 0.82);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: grid; place-items: center;
+    padding: 24px;
+    opacity: 0; pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  .overlay.show { opacity: 1; pointer-events: auto; }
+  .result {
+    text-align: center;
+    background: linear-gradient(180deg, #1c2943 0%, #131d31 100%);
+    border: 1px solid #34466b;
+    border-radius: 28px;
+    padding: clamp(28px, 5vw, 60px) clamp(28px, 7vw, 100px);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(91,141,239,.15) inset;
+    transform: scale(0.6);
+    transition: transform .45s cubic-bezier(.2, 1.4, .4, 1);
+    max-width: 94vw;
+  }
+  .overlay.show .result { transform: scale(1); }
+  .result-label { font-size: clamp(18px, 2.4vw, 28px); color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+  #resultName {
+    font-size: clamp(64px, max(16vw, min(22vw, 96px)), 220px);
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+    color: #fff;
+    text-shadow: 0 0 40px rgba(91, 141, 239, 0.45);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .result-sub { margin-top: 22px; font-size: 15px; color: var(--muted); }
+  .result-actions { margin-top: 18px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; z-index: 60;
+    transform: translate(-50%, 20px);
+    background: #24324d; border: 1px solid var(--line); color: var(--text);
+    padding: 12px 20px; border-radius: 12px; font-size: 15px; box-shadow: var(--shadow);
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+    max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- 반응형 ---------- */
+  @media (max-width: 1100px) {
+    .app { grid-template-columns: minmax(0, 1fr) 290px; }
+    .timer-body { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 820px) {
+    .app {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto auto;
+      grid-template-areas: "header" "main" "side";
+      padding: 14px 14px 20px;
+      gap: 14px;
+    }
+    main { grid-template-rows: auto auto; gap: 14px; }
+    .roster { position: static; height: auto; min-height: 0; }
+    #roster { min-height: 140px; }
+    .card { padding: 18px; }
+    .draw-stage { min-height: 140px; }
+    .draw-controls .btn-primary { flex: 1; }
+    .header-actions .label-text { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+    #timeDisplay.done { animation: blink 0.8s steps(1, end) infinite !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">발</div>
+      <h1><span id="schoolName" contenteditable="true" spellcheck="false" title="클릭해서 학교명을 바꿀 수 있어요">OO고등학교</span> 발표 도우미</h1>
+    </div>
+    <div class="header-actions">
+      <button class="btn-ghost btn-icon" id="soundBtn" title="효과음 켜기/끄기">🔊 <span class="label-text">효과음 켬</span></button>
+      <button class="btn-ghost btn-icon" id="fsBtn" title="전체화면">⛶ <span class="label-text">전체화면</span></button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 추첨 -->
+    <section class="card" aria-labelledby="drawTitle">
+      <div class="card-head">
+        <h2 class="card-title" id="drawTitle">🎯 <b>랜덤 발표자 뽑기</b></h2>
+        <span class="count" id="remainInfo"></span>
+      </div>
+      <div class="draw-stage">
+        <div id="rollName" class="placeholder" aria-live="polite">명단을 입력하고 추첨하기를 눌러 주세요</div>
+      </div>
+      <div class="draw-controls">
+        <div class="opts">
+          <label class="check"><input type="checkbox" id="excludePicked" checked> 이미 뽑힌 사람 제외</label>
+        </div>
+        <button class="btn-primary" id="drawBtn">추첨하기</button>
+      </div>
+      <div class="picked-wrap">
+        <div class="picked-head">
+          <span>뽑힌 순서</span>
+          <button class="btn-ghost btn-sm" id="resetPicked">기록 초기화</button>
+        </div>
+        <div class="chips" id="pickedList"><span class="empty-note">아직 뽑힌 사람이 없어요</span></div>
+      </div>
+    </section>
+
+    <!-- 타이머 -->
+    <section class="card" aria-labelledby="timerTitle">
+      <div class="card-head">
+        <h2 class="card-title" id="timerTitle">⏱ <b>발표 타이머</b></h2>
+        <span class="count" id="timerState">대기 중</span>
+      </div>
+      <div class="timer-body">
+        <div>
+          <div id="timeDisplay" role="timer" aria-live="off">00:00</div>
+          <div class="progress"><div id="progressBar"></div></div>
+        </div>
+        <div class="timer-buttons">
+          <div class="preset-row">
+            <button data-min="1">1분</button>
+            <button data-min="3">3분</button>
+            <button data-min="5">5분</button>
+          </div>
+          <div class="ctrl-row">
+            <button id="pauseBtn" disabled>일시정지</button>
+            <button id="resetBtn" class="btn-ghost">리셋</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 명단 -->
+  <aside>
+    <section class="card roster" aria-labelledby="rosterTitle">
+      <div class="card-head">
+        <h2 class="card-title" id="rosterTitle">📋 <b>명단 입력</b></h2>
+      </div>
+      <textarea id="roster" spellcheck="false" placeholder="쉼표(,)로 구분해서 입력하세요&#10;예) 김민준, 이서연, 박도윤, 12, 13, 14"></textarea>
+      <div class="roster-meta">
+        <div class="count">총 <b id="rosterCount">0</b>명</div>
+        <div class="roster-actions">
+          <button class="btn-ghost btn-sm" id="fillNumbers" title="번호 명단 자동 생성">1~30번 채우기</button>
+          <button class="btn-ghost btn-sm" id="clearRoster">지우기</button>
+        </div>
+      </div>
+      <p class="hint">입력한 명단은 이 브라우저에 자동 저장돼요. 단축키: <kbd>Enter</kbd> 추첨 · <kbd>Esc</kbd> 팝업 닫기</p>
+    </section>
+  </aside>
+</div>
+
+<!-- 결과 팝업 -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="resultName">
+  <div class="result">
+    <div class="result-label">🎉 이번 발표자는</div>
+    <div id="resultName"></div>
+    <div class="result-actions">
+      <button class="btn-primary" id="againBtn">한 번 더 뽑기</button>
+      <button id="closeBtn">닫기</button>
+    </div>
+    <div class="result-sub">화면을 클릭하거나 Esc를 누르면 닫혀요</div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- 저장소 (실패해도 앱은 동작) ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('pa_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('pa_' + k, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const rosterEl = $('roster'), rosterCount = $('rosterCount');
+  const rollName = $('rollName'), drawBtn = $('drawBtn'), excludeEl = $('excludePicked');
+  const pickedListEl = $('pickedList'), remainInfo = $('remainInfo');
+  const overlay = $('overlay'), resultName = $('resultName');
+  const toastEl = $('toast');
+  const schoolEl = $('schoolName');
+
+  let picked = store.get('picked', []);
+  let soundOn = store.get('sound', true);
+  let drawing = false;
+
+  // ---------- 학교명 ----------
+  const savedSchool = store.get('school', '');
+  if (savedSchool) schoolEl.textContent = savedSchool;
+  const syncTitle = () => { document.title = schoolEl.textContent.trim() + ' 발표 도우미'; };
+  syncTitle();
+  schoolEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); schoolEl.blur(); } });
+  schoolEl.addEventListener('blur', () => {
+    let v = schoolEl.textContent.replace(/\s+/g, ' ').trim();
+    if (!v) v = 'OO고등학교';
+    schoolEl.textContent = v;
+    store.set('school', v);
+    syncTitle();
+  });
+
+  // ---------- 토스트 ----------
+  let toastTimer;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+  }
+
+  // ---------- 명단 ----------
+  function parseRoster() {
+    const seen = new Set();
+    return rosterEl.value
+      .split(/[,，\n]/)
+      .map((s) => s.trim())
+      .filter((s) => s && !seen.has(s) && seen.add(s));
+  }
+  function pool() {
+    const all = parseRoster();
+    if (!excludeEl.checked) return all;
+    const set = new Set(picked);
+    return all.filter((n) => !set.has(n));
+  }
+  function updateCounts() {
+    const all = parseRoster();
+    rosterCount.textContent = all.length;
+    const remain = pool().length;
+    remainInfo.innerHTML = all.length
+      ? (excludeEl.checked ? `남은 인원 <b>${remain}</b> / ${all.length}` : `전체 <b>${all.length}</b>명에서 추첨`)
+      : '';
+    if (!drawing && rollName.classList.contains('placeholder')) {
+      rollName.textContent = all.length ? '추첨하기를 눌러 주세요' : '명단을 입력하고 추첨하기를 눌러 주세요';
+    }
+  }
+  function renderPicked() {
+    pickedListEl.innerHTML = '';
+    if (!picked.length) {
+      pickedListEl.innerHTML = '<span class="empty-note">아직 뽑힌 사람이 없어요</span>';
+      return;
+    }
+    picked.forEach((n, i) => {
+      const c = document.createElement('span');
+      c.className = 'chip';
+      const b = document.createElement('b');
+      b.textContent = (i + 1) + '.';
+      c.append(b, document.createTextNode(n));
+      pickedListEl.appendChild(c);
+    });
+    pickedListEl.scrollTop = pickedListEl.scrollHeight;
+  }
+
+  rosterEl.value = store.get('roster', '');
+  let saveT;
+  rosterEl.addEventListener('input', () => {
+    updateCounts();
+    clearTimeout(saveT);
+    saveT = setTimeout(() => store.set('roster', rosterEl.value), 300);
+  });
+  excludeEl.checked = store.get('exclude', true);
+  excludeEl.addEventListener('change', () => { store.set('exclude', excludeEl.checked); updateCounts(); });
+
+  $('fillNumbers').addEventListener('click', () => {
+    if (rosterEl.value.trim() && !confirmReplace()) return;
+    rosterEl.value = Array.from({ length: 30 }, (_, i) => i + 1).join(', ');
+    store.set('roster', rosterEl.value);
+    updateCounts();
+  });
+  $('clearRoster').addEventListener('click', () => {
+    if (!rosterEl.value.trim()) return;
+    if (!confirmReplace('명단을 모두 지울까요? 한 번 더 누르면 지워져요.')) return;
+    rosterEl.value = '';
+    store.set('roster', '');
+    updateCounts();
+    rosterEl.focus();
+  });
+  // 브라우저 confirm 창 대신 "두 번 누르기" 방식 (수업 중 흐름 방해 최소화)
+  let armedUntil = 0;
+  function confirmReplace(msg = '기존 명단이 바뀌어요. 한 번 더 누르면 적용돼요.') {
+    if (Date.now() < armedUntil) { armedUntil = 0; return true; }
+    armedUntil = Date.now() + 3000;
+    toast(msg);
+    return false;
+  }
+
+  $('resetPicked').addEventListener('click', () => {
+    picked = [];
+    store.set('picked', picked);
+    renderPicked();
+    updateCounts();
+    toast('뽑힌 기록을 초기화했어요');
+  });
+
+  // ---------- 사운드 (Web Audio, 파일 없음) ----------
+  let ctx;
+  function audio() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function tone(freq, start, dur, type = 'sine', vol = 0.25) {
+    const a = audio(); if (!a) return;
+    const t = a.currentTime + start;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function drumTick() {               // '두구' 북소리 느낌
+    if (!soundOn) return;
+    const a = audio(); if (!a) return;
+    const t = a.currentTime;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(150, t);
+    o.frequency.exponentialRampToValueAtTime(60, t + 0.08);
+    g.gain.setValueAtTime(0.35, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    o.connect(g).connect(a.destination);
+    o.start(t); o.stop(t + 0.1);
+  }
+  function fanfare() {
+    if (!soundOn) return;
+    tone(523.25, 0, 0.18, 'triangle', 0.22);
+    tone(659.25, 0.12, 0.18, 'triangle', 0.22);
+    tone(783.99, 0.24, 0.45, 'triangle', 0.26);
+  }
+  function alarm() {                  // 알람은 효과음 설정과 무관하게 항상 울림
+    for (let i = 0; i < 3; i++) {
+      tone(880, i * 0.32, 0.16, 'square', 0.14);
+      tone(1046.5, i * 0.32 + 0.12, 0.16, 'square', 0.14);
+    }
+  }
+  const soundBtn = $('soundBtn');
+  function renderSound() {
+    soundBtn.innerHTML = (soundOn ? '🔊' : '🔈') + ' <span class="label-text">효과음 ' + (soundOn ? '켬' : '끔') + '</span>';
+    soundBtn.setAttribute('aria-pressed', String(soundOn));
+  }
+  soundBtn.addEventListener('click', () => { soundOn = !soundOn; store.set('sound', soundOn); renderSound(); audio(); });
+  renderSound();
+
+  // ---------- 추첨 ----------
+  function randInt(n) {
+    if (window.crypto && crypto.getRandomValues) {
+      const max = Math.floor(0xFFFFFFFF / n) * n;
+      const buf = new Uint32Array(1);
+      do { crypto.getRandomValues(buf); } while (buf[0] >= max);
+      return buf[0] % n;
+    }
+    return Math.floor(Math.random() * n);
+  }
+
+  function draw() {
+    if (drawing) return;
+    const all = parseRoster();
+    if (!all.length) { toast('먼저 오른쪽(또는 아래) 명단 칸에 이름이나 번호를 입력해 주세요'); rosterEl.focus(); return; }
+    const candidates = pool();
+    if (!candidates.length) { toast('모든 학생이 뽑혔어요! "기록 초기화"를 누르면 다시 시작할 수 있어요'); return; }
+
+    audio();
+    drawing = true;
+    drawBtn.disabled = true;
+    drawBtn.textContent = '두구두구…';
+    const winner = candidates[randInt(candidates.length)];
+    const display = all.length > 1 ? all : candidates;
+
+    rollName.classList.remove('placeholder');
+    rollName.classList.add('rolling');
+
+    const total = 2000;
+    const t0 = performance.now();
+    let last = '';
+    const step = () => {
+      const elapsed = performance.now() - t0;
+      if (elapsed >= total) return finish();
+      let n;
+      do { n = display[randInt(display.length)]; } while (display.length > 1 && n === last);
+      last = n;
+      rollName.textContent = n;
+      drumTick();
+      // 처음엔 빠르게(약 50ms) → 끝으로 갈수록 느려짐(약 260ms)
+      const p = elapsed / total;
+      const delay = 50 + 210 * p * p;
+      setTimeout(step, delay);
+    };
+    const finish = () => {
+      rollName.classList.remove('rolling');
+      rollName.textContent = winner;
+      picked.push(winner); // 제외 옵션을 끈 상태에서는 같은 사람이 다시 기록될 수 있음
+      store.set('picked', picked);
+      renderPicked();
+      updateCounts();
+      showResult(winner);
+      fanfare();
+      drawing = false;
+      drawBtn.disabled = false;
+      drawBtn.textContent = '추첨하기';
+    };
+    step();
+  }
+
+  function showResult(name) {
+    resultName.textContent = name;
+    overlay.classList.add('show');
+    setTimeout(() => $('closeBtn').focus({ preventScroll: true }), 50);
+  }
+  function hideResult() { overlay.classList.remove('show'); }
+
+  drawBtn.addEventListener('click', draw);
+  $('closeBtn').addEventListener('click', (e) => { e.stopPropagation(); hideResult(); });
+  $('againBtn').addEventListener('click', (e) => { e.stopPropagation(); hideResult(); setTimeout(draw, 250); });
+  overlay.addEventListener('click', hideResult);
+
+  document.addEventListener('keydown', (e) => {
+    const typing = e.target === rosterEl || e.target === schoolEl;
+    if (e.key === 'Escape' && overlay.classList.contains('show')) { hideResult(); return; }
+    if (e.key === 'Enter' && !typing && !e.isComposing) {
+      if (e.target.tagName === 'BUTTON' && e.target !== drawBtn) return;
+      e.preventDefault();
+      if (overlay.classList.contains('show')) hideResult();
+      else draw();
+    }
+  });
+
+  // ---------- 타이머 ----------
+  const timeEl = $('timeDisplay'), barEl = $('progressBar'), stateEl = $('timerState');
+  const pauseBtn = $('pauseBtn'), presetBtns = document.querySelectorAll('[data-min]');
+  let duration = 0, endAt = 0, remainMs = 0, ticking = null, running = false;
+
+  const fmt = (ms) => {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  };
+  function paint() {
+    timeEl.textContent = fmt(remainMs);
+    const pct = duration ? (1 - remainMs / duration) * 100 : 0;
+    barEl.style.width = pct + '%';
+    const warn = running && remainMs <= 10000 && remainMs > 0;
+    timeEl.classList.toggle('warn', warn);
+    barEl.style.backgroundColor = remainMs <= 0 && duration ? 'var(--danger)' : (warn ? 'var(--warn)' : '');
+  }
+  function tick() {
+    remainMs = endAt - Date.now();
+    if (remainMs <= 0) {
+      remainMs = 0;
+      stopTicking();
+      running = false;
+      timeEl.classList.remove('warn');
+      timeEl.classList.add('done');
+      stateEl.textContent = '⏰ 시간 종료!';
+      pauseBtn.disabled = true;
+      alarm();
+    }
+    paint();
+  }
+  function stopTicking() { if (ticking) { clearInterval(ticking); ticking = null; } }
+  function startTicking() { stopTicking(); ticking = setInterval(tick, 200); }
+
+  function startTimer(min, btn) {
+    audio();
+    duration = min * 60 * 1000;
+    remainMs = duration;
+    endAt = Date.now() + duration;
+    running = true;
+    timeEl.classList.remove('done', 'warn');
+    presetBtns.forEach((b) => b.classList.toggle('active', b === btn));
+    pauseBtn.disabled = false;
+    pauseBtn.textContent = '일시정지';
+    stateEl.textContent = min + '분 타이머 진행 중';
+    paint();
+    startTicking();
+  }
+  presetBtns.forEach((b) => b.addEventListener('click', () => startTimer(Number(b.dataset.min), b)));
+
+  pauseBtn.addEventListener('click', () => {
+    if (!duration || remainMs <= 0) return;
+    if (running) {
+      remainMs = endAt - Date.now();
+      running = false;
+      stopTicking();
+      pauseBtn.textContent = '계속';
+      stateEl.textContent = '일시정지됨';
+    } else {
+      endAt = Date.now() + remainMs;
+      running = true;
+      startTicking();
+      pauseBtn.textContent = '일시정지';
+      stateEl.textContent = '진행 중';
+    }
+    paint();
+  });
+  $('resetBtn').addEventListener('click', () => {
+    stopTicking();
+    running = false;
+    duration = 0; remainMs = 0;
+    timeEl.classList.remove('done', 'warn');
+    presetBtns.forEach((b) => b.classList.remove('active'));
+    pauseBtn.disabled = true;
+    pauseBtn.textContent = '일시정지';
+    stateEl.textContent = '대기 중';
+    paint();
+  });
+
+  // ---------- 전체화면 ----------
+  const fsBtn = $('fsBtn');
+  const canFs = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+  if (!canFs) fsBtn.style.display = 'none';
+  fsBtn.addEventListener('click', () => {
+    const d = document;
+    try {
+      if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+      else (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen).call(d.documentElement);
+    } catch (e) { toast('이 환경에서는 전체화면을 지원하지 않아요 (F11 키를 눌러 보세요)'); }
+  });
+
+  // ---------- 초기화 ----------
+  renderPicked();
+  updateCounts();
+  paint();
+})();
+</script>
+</body>
+</html>
